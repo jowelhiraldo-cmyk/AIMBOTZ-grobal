@@ -1,0 +1,168 @@
+-- LocalScript en StarterPlayerScripts
+
+local Players = game:GetService("Players")
+local RunService = game:GetService("RunService")
+local TweenService = game:GetService("TweenService")
+local LocalPlayer = Players.LocalPlayer
+
+-- Estado
+local aimbotActive = false
+local aimbotRange = 200
+local currentTarget = nil
+
+-- GUI Principal
+local screenGui = Instance.new("ScreenGui")
+screenGui.Name = "AIMBOTZ_GUI"
+screenGui.ResetOnSpawn = false
+screenGui.Parent = LocalPlayer:WaitForChild("PlayerGui")
+
+-- Animación de entrada (Frame principal)
+local frame = Instance.new("Frame")
+frame.Size = UDim2.new(0, 0, 0, 0)
+frame.Position = UDim2.new(0.5, -150, 0.5, -75)
+frame.BackgroundColor3 = Color3.fromRGB(25, 25, 25)
+frame.BorderSizePixel = 0
+frame.Active = true
+frame.Draggable = true
+frame.AnchorPoint = Vector2.new(0.5, 0.5)
+frame.Visible = true
+frame.Parent = screenGui
+
+-- Mostrar con animación
+TweenService:Create(frame, TweenInfo.new(0.4, Enum.EasingStyle.Back, Enum.EasingDirection.Out), {
+    Size = UDim2.new(0, 300, 0, 150)
+}):Play()
+
+-- Título
+local title = Instance.new("TextLabel")
+title.Size = UDim2.new(1, 0, 0.3, 0)
+title.Position = UDim2.new(0, 0, 0, 0)
+title.BackgroundTransparency = 1
+title.Text = "🤖 AIMBOTZ"
+title.Font = Enum.Font.GothamBlack
+title.TextSize = 28
+title.TextColor3 = Color3.fromRGB(0, 255, 0)
+title.Parent = frame
+
+-- Botón tipo píldora
+local toggleBtn = Instance.new("TextButton")
+toggleBtn.Size = UDim2.new(0.8, 0, 0.3, 0)
+toggleBtn.Position = UDim2.new(0.1, 0, 0.5, 0)
+toggleBtn.BackgroundColor3 = Color3.fromRGB(50, 50, 50)
+toggleBtn.Text = "Activar Aimbot 🎯"
+toggleBtn.TextColor3 = Color3.fromRGB(255, 255, 255)
+toggleBtn.Font = Enum.Font.GothamBold
+toggleBtn.TextSize = 20
+toggleBtn.AutoButtonColor = true
+toggleBtn.Parent = frame
+toggleBtn.ClipsDescendants = true
+toggleBtn.BackgroundTransparency = 0
+toggleBtn.BorderSizePixel = 0
+toggleBtn.ZIndex = 2
+
+-- Forma de píldora (bordes redondos)
+local uicorner = Instance.new("UICorner")
+uicorner.CornerRadius = UDim.new(0.5, 0)
+uicorner.Parent = toggleBtn
+
+-- Insignia falsa tipo Roblox
+local badgeFrame = Instance.new("Frame")
+badgeFrame.Size = UDim2.new(0, 180, 0, 40)
+badgeFrame.Position = UDim2.new(0, 10, 1, 10)
+badgeFrame.BackgroundColor3 = Color3.fromRGB(35, 35, 35)
+badgeFrame.BorderSizePixel = 0
+badgeFrame.Visible = false
+badgeFrame.Parent = frame
+
+local badgeCorner = Instance.new("UICorner")
+badgeCorner.CornerRadius = UDim.new(0.2, 0)
+badgeCorner.Parent = badgeFrame
+
+local badgeText = Instance.new("TextLabel")
+badgeText.Size = UDim2.new(1, 0, 1, 0)
+badgeText.Position = UDim2.new(0, 0, 0, 0)
+badgeText.BackgroundTransparency = 1
+badgeText.Text = "🏅 Badge by FRUTA_SALADA"
+badgeText.Font = Enum.Font.Gotham
+badgeText.TextSize = 14
+badgeText.TextColor3 = Color3.fromRGB(255, 255, 255)
+badgeText.Parent = badgeFrame
+
+-- Función para buscar jugador más cercano
+local function getClosestPlayerInRange()
+	local shortestDistance = aimbotRange
+	local closestPlayer = nil
+	local myChar = LocalPlayer.Character
+	if not myChar or not myChar:FindFirstChild("HumanoidRootPart") then return nil end
+
+	local myPos = myChar.HumanoidRootPart.Position
+
+	for _, player in ipairs(Players:GetPlayers()) do
+		if player ~= LocalPlayer and player.Character and player.Character:FindFirstChild("HumanoidRootPart") then
+			local targetPos = player.Character.HumanoidRootPart.Position
+			local distance = (targetPos - myPos).Magnitude
+			if distance <= shortestDistance then
+				shortestDistance = distance
+				closestPlayer = player
+			end
+		end
+	end
+
+	return closestPlayer
+end
+
+-- Aimbot Loop
+RunService.RenderStepped:Connect(function()
+	if aimbotActive then
+		local myChar = LocalPlayer.Character
+		if not myChar or not myChar:FindFirstChild("HumanoidRootPart") then return end
+		local myPos = myChar.HumanoidRootPart.Position
+
+		-- Si ya no está en rango, reset
+		if currentTarget then
+			local targetHRP = currentTarget.Character and currentTarget.Character:FindFirstChild("HumanoidRootPart")
+			if not targetHRP or (targetHRP.Position - myPos).Magnitude > aimbotRange then
+				currentTarget = nil
+			end
+		end
+
+		-- Buscar nuevo objetivo si no hay
+		if not currentTarget then
+			currentTarget = getClosestPlayerInRange()
+		end
+
+		-- Apuntar al UpperTorso
+		if currentTarget and currentTarget.Character and currentTarget.Character:FindFirstChild("UpperTorso") then
+			local camera = workspace.CurrentCamera
+			camera.CFrame = CFrame.new(camera.CFrame.Position, currentTarget.Character.UpperTorso.Position)
+		end
+	end
+end)
+
+-- Toggle del botón
+toggleBtn.MouseButton1Click:Connect(function()
+	aimbotActive = not aimbotActive
+	currentTarget = nil
+	if aimbotActive then
+		toggleBtn.Text = "Desactivar Aimbot ❌"
+		toggleBtn.BackgroundColor3 = Color3.fromRGB(0, 170, 0)
+
+		-- Mostrar insignia falsa
+		badgeFrame.Visible = true
+		badgeFrame.Position = UDim2.new(0, 10, 1, 10)
+		badgeFrame.BackgroundTransparency = 1
+		badgeText.TextTransparency = 1
+
+		-- Animación de aparición
+		TweenService:Create(badgeFrame, TweenInfo.new(0.5), {
+			BackgroundTransparency = 0
+		}):Play()
+		TweenService:Create(badgeText, TweenInfo.new(0.5), {
+			TextTransparency = 0
+		}):Play()
+
+	else
+		toggleBtn.Text = "Activar Aimbot 🎯"
+		toggleBtn.BackgroundColor3 = Color3.fromRGB(50, 50, 50)
+	end
+end)
